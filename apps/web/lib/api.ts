@@ -24,7 +24,13 @@ async function refresh() {
           credentials: "include",
           body: "{}",
         });
-        if (!result.ok) throw new ApiError(401, "Please sign in again");
+        if (!result.ok)
+          throw new ApiError(
+            result.status,
+            result.status === 401
+              ? "Please sign in again"
+              : "Session refresh is temporarily unavailable",
+          );
       };
       if (navigator.locks)
         await navigator.locks.request("rove-session-refresh", run);
@@ -54,7 +60,17 @@ export async function api<T>(
     !path.startsWith("/auth/login") &&
     !path.startsWith("/auth/refresh")
   ) {
-    await refresh();
+    try {
+      await refresh();
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        error.status === 401 &&
+        window.location.pathname !== "/login"
+      )
+        window.location.replace("/login");
+      throw error;
+    }
     res = await request();
   }
   const body = await res.json().catch(() => ({ message: "Request failed" }));

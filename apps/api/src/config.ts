@@ -7,7 +7,7 @@ if (!secret || secret.length < 32)
   throw new Error("JWT_SECRET must contain at least 32 characters");
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
 export const settings = {
-  namespace: process.env.CACHE_NAMESPACE || 'rove',
+  namespace: process.env.CACHE_NAMESPACE || "rove",
   localWithoutRedis:
     process.env.LOCAL_WITHOUT_REDIS === "true" &&
     process.env.NODE_ENV !== "production",

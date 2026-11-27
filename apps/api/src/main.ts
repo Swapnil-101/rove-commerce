@@ -91,7 +91,7 @@ async function bootstrap() {
     },
   );
   const cache = app.get(Cache);
-  if(!settings.localWithoutRedis) await cache.redis.connect();
+  if (!settings.localWithoutRedis) await cache.redis.connect();
   const makeStore = (prefix: string) =>
     settings.localWithoutRedis
       ? undefined
@@ -144,15 +144,20 @@ async function bootstrap() {
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, docs);
-  document.security=[{cookie:[]},{bearer:[]}];
-  for(const path of ['/api/auth/login','/api/auth/refresh','/api/health']) {
-    const item=document.paths[path];if(item?.get)item.get.security=[];if(item?.post)item.post.security=[];
+  document.security = [{ cookie: [] }, { bearer: [] }];
+  for (const path of ["/api/auth/login", "/api/auth/refresh", "/api/health"]) {
+    const item = document.paths[path];
+    if (item?.get) item.get.security = [];
+    if (item?.post) item.post.security = [];
   }
   SwaggerModule.setup("api/docs", app, document, {
     jsonDocumentUrl: "api/openapi.json",
     swaggerOptions: { withCredentials: true },
   });
-  await app.listen(settings.port, settings.production ? "0.0.0.0" : "127.0.0.1");
+  await app.listen(
+    settings.port,
+    settings.production ? "0.0.0.0" : "127.0.0.1",
+  );
   console.log(`ROVE API listening on http://localhost:${settings.port}/api`);
 }
 void bootstrap();

@@ -149,6 +149,9 @@ export class Errors {
         typeof detail === "string"
           ? detail
           : (detail as { message: unknown }).message;
+    } else if (error instanceof Prisma.PrismaClientValidationError) {
+      status = 400;
+      message = "Invalid request fields";
     } else if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2002") {
         status = 409;
