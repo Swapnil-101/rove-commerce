@@ -1,0 +1,52 @@
+name: Verify commerce platform
+on:
+  push:
+  pull_request:
+  workflow_call:
+permissions: { contents: read }
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          {
+            POSTGRES_USER: rove,
+            POSTGRES_PASSWORD: ci_password_only,
+            POSTGRES_DB: rove,
+          }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U rove" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://rove:ci_password_only@127.0.0.1:5432/rove
+      REDIS_URL: redis://127.0.0.1:6379
+      JWT_SECRET: ci_only_key_with_more_than_thirty_two_characters
+      WEB_ORIGIN: http://127.0.0.1:3000
+      API_INTERNAL_URL: http://127.0.0.1:4000
+      SEED_PASSWORD: RoveDemo2026!
+      ENABLE_DEMO_SEED: "true"
+      LOCAL_WITHOUT_REDIS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run db:migrate && npm run db:seed
+      - run: npm run typecheck && npm test
+      - run: npm exec playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-failures
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7

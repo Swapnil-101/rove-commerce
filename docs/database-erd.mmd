@@ -1,0 +1,53 @@
+erDiagram
+  User ||--o{ Session : owns
+  Session ||--o{ RefreshToken : rotates
+  User ||--o{ Notification : receives
+  Category ||--o{ Product : groups
+  Product ||--|{ Variant : defines
+  Product ||--o{ Media : describes
+  Variant ||--o{ Listing : publishes
+  Marketplace ||--o{ Listing : contains
+  Variant ||--o{ Stock : holds
+  Warehouse ||--o{ Stock : stores
+  Stock ||--o{ InventoryMovement : records
+  Customer ||--o{ Order : places
+  Marketplace ||--o{ Order : originates
+  Order ||--|{ OrderItem : snapshots
+  Variant ||--o{ OrderItem : references
+  Order ||--o{ OrderHistory : tracks
+  Order ||--o{ Reservation : reserves
+  Stock ||--o{ Reservation : allocates
+  Customer ||--o{ Ticket : opens
+  Ticket ||--o{ Attachment : includes
+  Activity {
+    uuid id PK
+    uuid actorId
+    string entityType
+    string entityId
+    json metadata
+  }
+  Job {
+    uuid id PK
+    string type
+    json payload
+    string status
+    int attempts
+    datetime lockedAt
+    datetime availableAt
+  }
+  Stock {
+    uuid id PK
+    uuid warehouseId FK
+    uuid variantId FK
+    int onHand
+    int reserved
+    int lowStockThreshold
+  }
+  Order {
+    uuid id PK
+    string number UK
+    string idempotencyKey UK
+    string requestHash
+    int totalCents
+    int version
+  }

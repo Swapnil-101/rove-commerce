@@ -1,0 +1,23 @@
+flowchart LR
+  Browser[Browser]
+  Web[Next.js App Router]
+  API[NestJS API]
+  Auth[JWT + database sessions + RBAC]
+  Modules[Products / Orders / Inventory / Support]
+  PG[(PostgreSQL + Prisma)]
+  Redis[(Redis cache + rate limits + PubSub)]
+  Worker[Durable job worker]
+  Adapters[Mock marketplace adapters]
+  Files[Private attachment storage]
+  Browser -->|HTTPS, HttpOnly cookies| Web
+  Web -->|Same-origin /api proxy| API
+  API --> Auth
+  API --> Modules
+  Modules -->|Transactions| PG
+  API --> Redis
+  API -->|Authorized uploads/downloads| Files
+  PG -->|Leased jobs, SKIP LOCKED| Worker
+  Worker --> Adapters
+  Worker --> Redis
+  Redis -->|Events| API
+  API -->|Server-sent events| Browser

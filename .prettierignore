@@ -1,0 +1,7 @@
+node_modules
+apps/api/dist
+apps/web/.next
+package-lock.json
+test-results
+playwright-report
+docs/openapi.json
