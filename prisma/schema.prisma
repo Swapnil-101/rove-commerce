@@ -1,0 +1,296 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+}
+enum Role {
+  ADMIN
+  OPERATIONS
+  SUPPORT
+  VIEWER
+}
+enum ProductStatus {
+  ACTIVE
+  DRAFT
+  ARCHIVED
+}
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  email String @unique
+  name String
+  passwordHash String
+  role Role @default(VIEWER)
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  sessions Session[]
+  notifications Notification[]
+}
+model Session {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  userAgent String
+  ip String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  refreshTokens RefreshToken[]
+  @@index([userId,revokedAt])
+}
+model RefreshToken {
+  id String @id @default(uuid()) @db.Uuid
+  sessionId String @db.Uuid
+  session Session @relation(fields:[sessionId],references:[id],onDelete:Cascade)
+  digest String @unique
+  expiresAt DateTime
+  usedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([sessionId])
+}
+model Category {
+  id String @id @default(uuid()) @db.Uuid
+  name String @unique
+  products Product[]
+}
+model Product {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  description String @default("")
+  status ProductStatus @default(ACTIVE)
+  categoryId String @db.Uuid
+  category Category @relation(fields:[categoryId],references:[id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  variants Variant[]
+  media Media[]
+  @@index([status,createdAt])
+  @@index([categoryId])
+}
+model Variant {
+  id String @id @default(uuid()) @db.Uuid
+  productId String @db.Uuid
+  product Product @relation(fields:[productId],references:[id])
+  sku String @unique
+  name String
+  priceCents Int
+  costCents Int @default(0)
+  attributes Json @default("{}")
+  stocks Stock[]
+  listings Listing[]
+  orderItems OrderItem[]
+  @@index([productId])
+}
+model Media {
+  id String @id @default(uuid()) @db.Uuid
+  productId String @db.Uuid
+  product Product @relation(fields:[productId],references:[id],onDelete:Cascade)
+  url String
+  alt String
+  @@index([productId])
+}
+model Marketplace {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  enabled Boolean @default(true)
+  mode String @default("MOCK")
+  lastSyncedAt DateTime?
+  syncStatus String @default("IDLE")
+  lastError String?
+  listings Listing[]
+  orders Order[]
+}
+model Listing {
+  id String @id @default(uuid()) @db.Uuid
+  marketplaceId String @db.Uuid
+  marketplace Marketplace @relation(fields:[marketplaceId],references:[id])
+  variantId String @db.Uuid
+  variant Variant @relation(fields:[variantId],references:[id])
+  externalId String?
+  priceOverrideCents Int?
+  inventoryOverride Int?
+  syncStatus String @default("SYNCED")
+  syncedAt DateTime?
+  @@unique([marketplaceId,variantId])
+}
+model Warehouse {
+  id String @id @default(uuid()) @db.Uuid
+  name String @unique
+  location String
+  stocks Stock[]
+}
+model Stock {
+  id String @id @default(uuid()) @db.Uuid
+  warehouseId String @db.Uuid
+  warehouse Warehouse @relation(fields:[warehouseId],references:[id])
+  variantId String @db.Uuid
+  variant Variant @relation(fields:[variantId],references:[id])
+  onHand Int @default(0)
+  reserved Int @default(0)
+  lowStockThreshold Int @default(10)
+  updatedAt DateTime @updatedAt
+  reservations Reservation[]
+  movements InventoryMovement[]
+  @@unique([warehouseId,variantId])
+  @@index([variantId])
+}
+model InventoryMovement {
+  id String @id @default(uuid()) @db.Uuid
+  stockId String @db.Uuid
+  stock Stock @relation(fields:[stockId],references:[id])
+  type String
+  quantity Int
+  reason String
+  reference String?
+  actorId String @db.Uuid
+  createdAt DateTime @default(now())
+  @@index([stockId,createdAt])
+}
+model Customer {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  email String @unique
+  phone String?
+  createdAt DateTime @default(now())
+  orders Order[]
+  tickets Ticket[]
+}
+model Order {
+  id String @id @default(uuid()) @db.Uuid
+  number String @unique
+  idempotencyKey String @unique
+  requestHash String
+  marketplaceId String @db.Uuid
+  marketplace Marketplace @relation(fields:[marketplaceId],references:[id])
+  customerId String @db.Uuid
+  customer Customer @relation(fields:[customerId],references:[id])
+  status OrderStatus @default(PENDING)
+  totalCents Int
+  currency String @default("USD")
+  version Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  items OrderItem[]
+  reservations Reservation[]
+  history OrderHistory[]
+  @@index([status,createdAt])
+  @@index([marketplaceId,createdAt])
+  @@index([customerId])
+}
+model OrderItem {
+  id String @id @default(uuid()) @db.Uuid
+  orderId String @db.Uuid
+  order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
+  variantId String @db.Uuid
+  variant Variant @relation(fields:[variantId],references:[id])
+  quantity Int
+  unitPriceCents Int
+  @@unique([orderId,variantId])
+}
+model Reservation {
+  id String @id @default(uuid()) @db.Uuid
+  stockId String @db.Uuid
+  stock Stock @relation(fields:[stockId],references:[id])
+  orderId String @db.Uuid
+  order Order @relation(fields:[orderId],references:[id])
+  quantity Int
+  state String @default("ACTIVE")
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  @@unique([stockId,orderId])
+  @@index([state,expiresAt])
+}
+model OrderHistory {
+  id String @id @default(uuid()) @db.Uuid
+  orderId String @db.Uuid
+  order Order @relation(fields:[orderId],references:[id],onDelete:Cascade)
+  fromStatus OrderStatus?
+  toStatus OrderStatus
+  note String
+  actorId String @db.Uuid
+  createdAt DateTime @default(now())
+  @@index([orderId,createdAt])
+}
+model Ticket {
+  id String @id @default(uuid()) @db.Uuid
+  number String @unique
+  subject String
+  description String
+  customerId String @db.Uuid
+  customer Customer @relation(fields:[customerId],references:[id])
+  status TicketStatus @default(OPEN)
+  priority Priority @default(NORMAL)
+  slaDueAt DateTime
+  resolvedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  attachments Attachment[]
+  @@index([status,slaDueAt])
+  @@index([customerId])
+}
+model Attachment {
+  id String @id @default(uuid()) @db.Uuid
+  ticketId String @db.Uuid
+  ticket Ticket @relation(fields:[ticketId],references:[id],onDelete:Cascade)
+  filename String
+  storageKey String @unique
+  mimeType String
+  size Int
+  createdAt DateTime @default(now())
+}
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  title String
+  body String
+  href String
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([userId,readAt,createdAt])
+}
+model Activity {
+  id String @id @default(uuid()) @db.Uuid
+  actorId String? @db.Uuid
+  actorName String
+  action String
+  entityType String
+  entityId String
+  metadata Json @default("{}")
+  createdAt DateTime @default(now())
+  @@index([entityType,entityId,createdAt])
+  @@index([createdAt])
+}
+model Job {
+  id String @id @default(uuid()) @db.Uuid
+  type String
+  payload Json
+  status String @default("PENDING")
+  attempts Int @default(0)
+  availableAt DateTime @default(now())
+  lockedAt DateTime?
+  completedAt DateTime?
+  lastError String?
+  createdAt DateTime @default(now())
+  @@index([status,availableAt])
+}

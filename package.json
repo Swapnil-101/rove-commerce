@@ -1,0 +1,46 @@
+{
+  "name": "rove-commerce",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @rove/api\" \"npm run dev -w @rove/web\"",
+    "build": "npm run build -w @rove/api && npm run build -w @rove/web",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:e2e": "playwright test",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "tsx prisma/seed.ts",
+    "infra:up": "docker compose up -d postgres redis",
+    "infra:down": "docker compose down",
+    "test:unit": "vitest run tests/domain.test.ts",
+    "test:integration": "node scripts/test-integration.mjs",
+    "format": "prettier --write apps prisma tests scripts docs *.json *.ts *.yml",
+    "capture": "node scripts/capture-preview.mjs",
+    "demo:record": "node scripts/record-demo.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.58.2",
+    "@types/node": "^22.19.15",
+    "concurrently": "^9.2.1",
+    "prettier": "^3.10.1",
+    "prisma": "7.10.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "effect": "3.22.1"
+  },
+  "optionalDependencies": {
+    "@rolldown/binding-darwin-arm64": "1.3.4",
+    "@rolldown/binding-linux-x64-gnu": "1.3.4"
+  }
+}
