@@ -23,7 +23,9 @@
     "test:integration": "node scripts/test-integration.mjs",
     "format": "prettier --write apps prisma tests scripts docs *.json *.ts *.yml",
     "capture": "node scripts/capture-preview.mjs",
-    "demo:record": "node scripts/record-demo.mjs"
+    "demo:record": "node scripts/record-demo.mjs",
+    "db:mock": "tsx scripts/seed-mock-marketplaces.ts",
+    "demo:sync": "node scripts/sync-mock-marketplaces.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

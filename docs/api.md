@@ -33,9 +33,13 @@ Base path `/api`. All business endpoints require an active authenticated session
 | GET `/orders/:id`                    | Items, reservations and full history               | Read                       |
 | PATCH `/orders/:id/status`           | Guarded, versioned transition                      | Admin, Operations          |
 | GET `/marketplaces`                  | Channel health and counts                          | Read                       |
-| POST `/marketplaces/:id/sync`        | Queue durable mock catalog sync                    | Admin, Operations          |
+| POST `/marketplaces/:id/sync`        | Queue ALL, CATALOG or ORDERS sync                  | Admin, Operations          |
+| PATCH `/marketplaces/:id/connection` | Set mock connection and connector grants           | Admin                      |
 | GET `/marketplaces/:id/listings`     | Listing overrides and sync state                   | Read                       |
 | PATCH `/marketplaces/listings/:id`   | Set/clear price and inventory caps                 | Admin, Operations          |
+| GET `/marketplaces/:id/mock-orders`  | Source purchases and linked platform orders        | Read                       |
+| POST `/marketplaces/:id/mock-orders` | Simulate a purchase against published availability | Admin, Operations          |
+| GET `/marketplaces/:id/sync-runs`    | Paginated sync receipts and errors                 | Read                       |
 | GET/POST `/customers`                | Customer search / create                           | Admin, Operations, Support |
 | GET/POST `/support`                  | Ticket list / create with SLA                      | Admin, Operations, Support |
 | GET/PATCH `/support/:id`             | Ticket detail / status update                      | Admin, Operations, Support |
@@ -85,3 +89,11 @@ POST `/inventory/:id/adjust`: `{"quantity":-2,"reason":"Damaged units removed"}`
 ## Listing overrides
 
 PATCH `/marketplaces/listings/:id`: `{"priceOverrideCents":12999,"inventoryOverride":25}`. Use JSON `null` to remove an override. Inventory caps can only reduce advertised availability. Run a sync to publish the updated listing through the mock adapter.
+
+## Connected mock stores
+
+POST `/marketplaces/:id/sync` accepts `{"scope":"ALL"}` (default), `CATALOG` or `ORDERS`, returning a queued run. Poll `/marketplaces/:id/sync-runs` for completion, counts and errors. ALL imports purchases before publishing availability. Imported purchases use the ordinary order reservation engine with an external-order-derived idempotency key.
+
+PATCH `/marketplaces/:id/connection` accepts `{"connectionStatus":"CONNECTED","permissions":["CATALOG_READ","CATALOG_WRITE","PRICING_READ","PRICING_WRITE","INVENTORY_READ","INVENTORY_WRITE","ORDERS_READ","ORDERS_WRITE","CUSTOMERS_READ","WEBHOOKS_MANAGE"]}`. Only Admin can change these settings. Every store starts with all ten grants. Connector scopes are checked in addition to platform RBAC: missing grants return 403, disconnected stores and configuration changes during queued/running syncs return 409.
+
+POST `/marketplaces/:id/mock-orders` requires no body and generates a fictional single-item purchase using a published, available listing. It does not create a platform order until an order sync imports it. See [mock marketplace behavior](mock-marketplaces.md) for current-price semantics and recovery details.

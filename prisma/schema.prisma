@@ -41,6 +41,19 @@ enum Priority {
   URGENT
 }
 
+enum MarketplacePermission {
+  CATALOG_READ
+  CATALOG_WRITE
+  PRICING_READ
+  PRICING_WRITE
+  INVENTORY_READ
+  INVENTORY_WRITE
+  ORDERS_READ
+  ORDERS_WRITE
+  CUSTOMERS_READ
+  WEBHOOKS_MANAGE
+}
+
 model User {
   id            String         @id @default(uuid()) @db.Uuid
   email         String         @unique
@@ -136,6 +149,14 @@ model Marketplace {
   lastSyncedAt DateTime?
   syncStatus   String    @default("IDLE")
   lastError    String?
+  accountName String?
+  externalSellerId String?
+  region String @default("US")
+  connectionStatus String @default("CONNECTED")
+  connectedAt DateTime @default(now())
+  permissions MarketplacePermission[] @default([CATALOG_READ, CATALOG_WRITE, PRICING_READ, PRICING_WRITE, INVENTORY_READ, INVENTORY_WRITE, ORDERS_READ, ORDERS_WRITE, CUSTOMERS_READ, WEBHOOKS_MANAGE])
+  syncRuns MarketplaceSyncRun[]
+  mockOrders MockMarketplaceOrder[]
   listings     Listing[]
   orders       Order[]
 }
@@ -151,6 +172,10 @@ model Listing {
   inventoryOverride  Int?
   syncStatus         String      @default("SYNCED")
   syncedAt           DateTime?
+  publishedPriceCents Int?
+  publishedInventory Int?
+  publishedTitle String?
+  publishedAt DateTime?
 
   @@unique([marketplaceId, variantId])
 }
@@ -221,6 +246,7 @@ model Order {
   items          OrderItem[]
   reservations   Reservation[]
   history        OrderHistory[]
+  marketplaceSource MockMarketplaceOrder?
 
   @@index([status, createdAt])
   @@index([marketplaceId, createdAt])
@@ -337,4 +363,42 @@ model Job {
   createdAt   DateTime  @default(now())
 
   @@index([status, availableAt])
+}
+
+model MarketplaceSyncRun {
+  id String @id @default(uuid()) @db.Uuid
+  marketplaceId String @db.Uuid
+  marketplace Marketplace @relation(fields:[marketplaceId],references:[id])
+  scope String @default("ALL")
+  status String @default("QUEUED")
+  actorId String @db.Uuid
+  actorName String
+  published Int @default(0)
+  imported Int @default(0)
+  skipped Int @default(0)
+  failed Int @default(0)
+  error String?
+  startedAt DateTime?
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([marketplaceId,createdAt])
+}
+
+model MockMarketplaceOrder {
+  id String @id @default(uuid()) @db.Uuid
+  marketplaceId String @db.Uuid
+  marketplace Marketplace @relation(fields:[marketplaceId],references:[id])
+  externalId String
+  customerName String
+  customerEmail String
+  items Json
+  totalCents Int
+  status String @default("PENDING")
+  localOrderId String? @unique @db.Uuid
+  localOrder Order? @relation(fields:[localOrderId],references:[id])
+  error String?
+  importedAt DateTime?
+  placedAt DateTime @default(now())
+  @@unique([marketplaceId,externalId])
+  @@index([marketplaceId,status,placedAt])
 }

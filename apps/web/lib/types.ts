@@ -63,6 +63,14 @@ export interface Marketplace {
   syncStatus: string;
   lastSyncedAt: string | null;
   lastError: string | null;
+  accountName: string | null;
+  externalSellerId: string | null;
+  region: string;
+  connectionStatus: "CONNECTED" | "DISCONNECTED";
+  connectedAt: string;
+  permissions: string[];
+  pendingOrders: number;
+  latestRun: MarketplaceSyncRun | null;
   _count: { listings: number; orders: number };
 }
 export interface Listing {
@@ -71,8 +79,47 @@ export interface Listing {
   inventoryOverride: number | null;
   syncStatus: string;
   syncedAt: string | null;
+  publishedPriceCents: number | null;
+  publishedInventory: number | null;
+  publishedTitle: string | null;
+  publishedAt: string | null;
   variant: Variant;
   marketplace: Marketplace;
+}
+export interface MarketplaceSyncRun {
+  id: string;
+  scope: string;
+  status: string;
+  actorName: string;
+  published: number;
+  imported: number;
+  skipped: number;
+  failed: number;
+  error: string | null;
+  createdAt: string;
+  completedAt: string | null;
+}
+export interface MockMarketplaceOrder {
+  id: string;
+  externalId: string;
+  customerName: string;
+  customerEmail: string;
+  items: {
+    sku: string;
+    name: string;
+    quantity: number;
+    unitPriceCents: number;
+  }[];
+  totalCents: number;
+  status: string;
+  error: string | null;
+  placedAt: string;
+  localOrder: {
+    id: string;
+    number: string;
+    status: string;
+    totalCents: number;
+  } | null;
 }
 export interface Order {
   id: string;

@@ -7,6 +7,9 @@ erDiagram
   Product ||--o{ Media : describes
   Variant ||--o{ Listing : publishes
   Marketplace ||--o{ Listing : contains
+  Marketplace ||--o{ MarketplaceSyncRun : records
+  Marketplace ||--o{ MockMarketplaceOrder : receives
+  Order ||--o| MockMarketplaceOrder : imports
   Variant ||--o{ Stock : holds
   Warehouse ||--o{ Stock : stores
   Stock ||--o{ InventoryMovement : records

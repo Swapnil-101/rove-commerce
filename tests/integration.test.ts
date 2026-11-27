@@ -535,6 +535,291 @@ suite("API integration against real PostgreSQL", () => {
     }
     expect(status).toBe("SYNCED");
   });
+  async function waitStoreRun(id: string) {
+    for (let i = 0; i < 70; i++) {
+      const runs = await request(
+        `/marketplaces/${marketplaceId}/sync-runs?limit=100`,
+        "GET",
+        undefined,
+        admin,
+      );
+      const run = runs.body.items.find((r: any) => r.id === id);
+      if (run && ["COMPLETED", "PARTIAL", "FAILED"].includes(run.status))
+        return run;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    throw new Error("Marketplace sync did not finish");
+  }
+  async function syncStore(scope = "ALL") {
+    const queued = await request(
+      `/marketplaces/${marketplaceId}/sync`,
+      "POST",
+      { scope },
+      admin,
+    );
+    expect(queued.status).toBe(201);
+    return waitStoreRun(queued.body.runId);
+  }
+  const allStorePermissions = [
+    "CATALOG_READ",
+    "CATALOG_WRITE",
+    "PRICING_READ",
+    "PRICING_WRITE",
+    "INVENTORY_READ",
+    "INVENTORY_WRITE",
+    "ORDERS_READ",
+    "ORDERS_WRITE",
+    "CUSTOMERS_READ",
+    "WEBHOOKS_MANAGE",
+  ];
+  it("seeds five connected store accounts with all ten permissions and source data", async () => {
+    const stores = (await request("/marketplaces", "GET", undefined, admin))
+      .body;
+    expect(stores).toHaveLength(5);
+    for (const store of stores) {
+      expect(store.connectionStatus).toBe("CONNECTED");
+      expect([...store.permissions].sort()).toEqual(
+        [...allStorePermissions].sort(),
+      );
+      expect(store.accountName).toContain("ROVE");
+      expect(store._count.mockOrders).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it("publishes actual channel prices and inventory caps to store snapshots", async () => {
+    const listings = (
+      await request(
+        `/marketplaces/${marketplaceId}/listings?limit=100`,
+        "GET",
+        undefined,
+        admin,
+      )
+    ).body;
+    const listing = listings.items.find((l: any) => l.variant.id === variantId);
+    expect(listing).toBeTruthy();
+    expect(
+      (
+        await request(
+          "/marketplaces/listings/" + listing.id,
+          "PATCH",
+          { priceOverrideCents: 12345, inventoryOverride: 2 },
+          admin,
+        )
+      ).status,
+    ).toBe(200);
+    const run = await syncStore("CATALOG");
+    expect(run.status).toBe("COMPLETED");
+    expect(run.published).toBeGreaterThan(0);
+    expect(run.imported).toBe(0);
+    const updated = (
+      await request(
+        `/marketplaces/${marketplaceId}/listings?limit=100`,
+        "GET",
+        undefined,
+        admin,
+      )
+    ).body.items.find((l: any) => l.id === listing.id);
+    expect(updated.publishedPriceCents).toBe(12345);
+    expect(updated.publishedInventory).toBe(2);
+    expect(updated.externalId).toMatch(/^MOCK-/);
+    expect(updated.publishedAt).toBeTruthy();
+  });
+  it("imports simulated orders into the normal workflow and reserves stock only once", async () => {
+    const simulated = await request(
+      `/marketplaces/${marketplaceId}/mock-orders`,
+      "POST",
+      {},
+      admin,
+    );
+    expect(simulated.status).toBe(201);
+    const sku = simulated.body.items[0].sku;
+    const balance = async () =>
+      (
+        (
+          await request(
+            "/inventory?limit=100&q=" + encodeURIComponent(sku),
+            "GET",
+            undefined,
+            admin,
+          )
+        ).body.items as any[]
+      ).reduce((n, s) => n + s.reserved, 0);
+    const before = await balance();
+    const run = await syncStore("ORDERS");
+    expect(run.status).toBe("COMPLETED");
+    expect(run.imported).toBe(1);
+    const source = async () =>
+      (
+        await request(
+          `/marketplaces/${marketplaceId}/mock-orders?q=${simulated.body.externalId}`,
+          "GET",
+          undefined,
+          admin,
+        )
+      ).body.items[0];
+    const imported = await source();
+    expect(imported.status).toBe("IMPORTED");
+    expect(imported.localOrder.number).toMatch(/^RV-/);
+    expect(await balance()).toBe(before + 1);
+    const again = await syncStore("ORDERS");
+    expect(again.imported).toBe(0);
+    expect((await source()).localOrder.id).toBe(imported.localOrder.id);
+    expect(await balance()).toBe(before + 1);
+    const order = (
+      await request(
+        "/orders/" + imported.localOrder.id,
+        "GET",
+        undefined,
+        admin,
+      )
+    ).body;
+    expect(order.reservations[0].state).toBe("ACTIVE");
+  });
+  it("enforces connector scopes independently of platform roles", async () => {
+    expect(
+      (
+        await request(
+          `/marketplaces/${marketplaceId}/connection`,
+          "PATCH",
+          { connectionStatus: "CONNECTED", permissions: allStorePermissions },
+          viewer,
+        )
+      ).status,
+    ).toBe(403);
+    const restricted = allStorePermissions.filter((p) => p !== "PRICING_WRITE");
+    expect(
+      (
+        await request(
+          `/marketplaces/${marketplaceId}/connection`,
+          "PATCH",
+          { connectionStatus: "CONNECTED", permissions: restricted },
+          admin,
+        )
+      ).status,
+    ).toBe(200);
+    try {
+      expect(
+        (
+          await request(
+            `/marketplaces/${marketplaceId}/sync`,
+            "POST",
+            { scope: "CATALOG" },
+            admin,
+          )
+        ).status,
+      ).toBe(403);
+      expect((await syncStore("ORDERS")).status).toBe("COMPLETED");
+    } finally {
+      await request(
+        `/marketplaces/${marketplaceId}/connection`,
+        "PATCH",
+        { connectionStatus: "CONNECTED", permissions: allStorePermissions },
+        admin,
+      );
+    }
+    expect(
+      (
+        await request(
+          `/marketplaces/${marketplaceId}/connection`,
+          "PATCH",
+          { connectionStatus: "CONNECTED", permissions: ["SUPERADMIN"] },
+          admin,
+        )
+      ).status,
+    ).toBe(400);
+  });
+  it("blocks operations while disconnected and reconnects with full access", async () => {
+    expect(
+      (
+        await request(
+          `/marketplaces/${marketplaceId}/connection`,
+          "PATCH",
+          {
+            connectionStatus: "DISCONNECTED",
+            permissions: allStorePermissions,
+          },
+          admin,
+        )
+      ).status,
+    ).toBe(200);
+    try {
+      expect(
+        (
+          await request(
+            `/marketplaces/${marketplaceId}/sync`,
+            "POST",
+            {},
+            admin,
+          )
+        ).status,
+      ).toBe(409);
+      expect(
+        (
+          await request(
+            `/marketplaces/${marketplaceId}/mock-orders`,
+            "POST",
+            {},
+            admin,
+          )
+        ).status,
+      ).toBe(409);
+    } finally {
+      await request(
+        `/marketplaces/${marketplaceId}/connection`,
+        "PATCH",
+        { connectionStatus: "CONNECTED", permissions: allStorePermissions },
+        admin,
+      );
+    }
+    expect((await syncStore("CATALOG")).status).toBe("COMPLETED");
+  });
+  it("records individual import failures and recovers without duplicating successful orders", async () => {
+    const { PrismaClient } = await import("@prisma/client");
+    const { PrismaPg } = await import("@prisma/adapter-pg");
+    const db = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+    });
+    try {
+      const sku = (
+        await db.variant.findUniqueOrThrow({ where: { id: variantId } })
+      ).sku;
+      const source = await db.mockMarketplaceOrder.create({
+        data: {
+          marketplaceId,
+          externalId: "TEST-RECOVER-" + randomUUID().slice(0, 8),
+          customerName: "Recovery customer",
+          customerEmail: "recovery@mock.rove.example",
+          items: [{ sku: "UNKNOWN-MOCK-SKU", quantity: 1 }],
+          totalCents: 10000,
+        },
+      });
+      const bad = await syncStore("ORDERS");
+      expect(bad.status).toBe("PARTIAL");
+      expect(bad.failed).toBe(1);
+      expect(
+        (
+          await db.mockMarketplaceOrder.findUniqueOrThrow({
+            where: { id: source.id },
+          })
+        ).error,
+      ).toContain("UNKNOWN-MOCK-SKU");
+      await db.mockMarketplaceOrder.update({
+        where: { id: source.id },
+        data: { items: [{ sku, quantity: 1 }] },
+      });
+      const fixed = await syncStore("ORDERS");
+      expect(fixed.status).toBe("COMPLETED");
+      expect(fixed.imported).toBe(1);
+      expect(fixed.failed).toBe(0);
+      const linked = await db.mockMarketplaceOrder.findUniqueOrThrow({
+        where: { id: source.id },
+        include: { localOrder: true },
+      });
+      expect(linked.status).toBe("IMPORTED");
+      expect(linked.localOrder?.totalCents).toBe(12345);
+    } finally {
+      await db.$disconnect();
+    }
+  });
   it("rotates refresh tokens and revokes the session on replay", async () => {
     const login = await request("/auth/login", "POST", {
       email: "viewer@rove.demo",

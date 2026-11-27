@@ -243,6 +243,95 @@ test("mobile layout has no page overflow and navigation works", async ({
     page.getByRole("heading", { name: "Inventory", exact: true }),
   ).toBeVisible();
 });
+test("all five mock stores expose full connector permissions", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/marketplaces");
+  await expect(page.locator(".connected-market")).toHaveCount(5);
+  await expect(page.locator(".connector-summary")).toContainText("50 / 50");
+  for (const card of await page.locator(".connected-market").all()) {
+    await expect(card).toContainText("Connected");
+    await expect(card).toContainText("All permissions enabled");
+  }
+  await page
+    .getByRole("button", { name: "View store", exact: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Permissions", exact: true }).click();
+  await expect(page.getByRole("checkbox")).toHaveCount(10);
+  for (const checkbox of await page.getByRole("checkbox").all())
+    await expect(checkbox).toBeChecked();
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+    .analyze();
+  expect(
+    result.violations
+      .filter((v) => ["serious", "critical"].includes(v.impact || ""))
+      .map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })),
+  ).toEqual([]);
+});
+test("a simulated store order imports into the platform through the UI", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/marketplaces");
+  await page
+    .getByRole("button", { name: "View store", exact: true })
+    .first()
+    .click();
+  await page
+    .getByRole("button", { name: "Incoming orders", exact: true })
+    .click();
+  const generated = page.waitForResponse(
+    (r) => r.url().endsWith("/mock-orders") && r.request().method() === "POST",
+  );
+  await page
+    .getByRole("button", { name: "Simulate order", exact: true })
+    .click();
+  const source = await (await generated).json();
+  expect(source.externalId).toMatch(/^MOCK-/);
+  const row = page.getByRole("row").filter({ hasText: source.externalId });
+  await expect(row).toBeVisible();
+  await page
+    .getByRole("button", { name: "Import orders", exact: true })
+    .click();
+  await expect(row).toContainText("Imported", { timeout: 20000 });
+  const orderLink = row.getByRole("link", { name: /RV-/ });
+  await expect(orderLink).toBeVisible();
+  await orderLink.click();
+  await expect(
+    page.getByRole("heading", { name: "Orders", exact: true }),
+  ).toBeVisible();
+});
+test("viewer can inspect store data while connection controls remain read only", async ({
+  page,
+}) => {
+  await login(page, "viewer");
+  await page.goto("/marketplaces");
+  await expect(
+    page.getByRole("button", { name: "Sync now", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "View store", exact: true })
+    .first()
+    .click();
+  await page
+    .getByRole("button", { name: "Incoming orders", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Simulate order", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Import orders", exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Permissions", exact: true }).click();
+  for (const checkbox of await page.getByRole("checkbox").all())
+    await expect(checkbox).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Save connection", exact: true }),
+  ).toHaveCount(0);
+});
 test("revoking the current browser session returns to sign in", async ({
   page,
 }) => {

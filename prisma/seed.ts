@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { seedMockMarketplaces } from "./mock-marketplaces";
 import { PrismaClient, OrderStatus } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { hash } from "bcryptjs";
@@ -405,4 +406,6 @@ async function seed() {
     "Seeded 4 roles, 12 products, 24 variants, 5 marketplaces, 3 warehouses, 180 orders, 40 customers and 18 tickets.",
   );
 }
-seed().finally(() => db.$disconnect());
+seed()
+  .then(() => seedMockMarketplaces(db))
+  .finally(() => db.$disconnect());

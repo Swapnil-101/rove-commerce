@@ -6,7 +6,7 @@ import {
 } from "@nestjs/common";
 import { Job } from "@prisma/client";
 import { Actor, Cache, Database } from "../../infrastructure";
-import { MockMarketplaceAdapter } from "../marketplaces";
+import { MarketplaceSyncService } from "../marketplaces/marketplaces.sync";
 import { OrdersService } from "../orders";
 
 @Injectable()
@@ -19,6 +19,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
     private db: Database,
     private cache: Cache,
     private orders: OrdersService,
+    private marketplaceSync: MarketplaceSyncService,
   ) {}
   onModuleInit() {
     this.timer = setInterval(() => void this.tick(), 2000);
@@ -70,6 +71,16 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
           });
           if (job.type === "MARKETPLACE_SYNC" && failed) {
             const payload = job.payload as { marketplaceId: string };
+            const runId = (job.payload as { runId?: string }).runId;
+            if (runId)
+              await this.db.marketplaceSyncRun.updateMany({
+                where: { id: runId },
+                data: {
+                  status: "FAILED",
+                  error: message.slice(0, 400),
+                  completedAt: new Date(),
+                },
+              });
             await this.db.marketplace.update({
               where: { id: payload.marketplaceId },
               data: { syncStatus: "FAILED", lastError: message.slice(0, 300) },
@@ -95,83 +106,7 @@ export class JobWorker implements OnModuleInit, OnModuleDestroy {
   private async perform(job: Job) {
     const payload = job.payload as Record<string, string>;
     if (job.type === "MARKETPLACE_SYNC") {
-      const channel = await this.db.marketplace.findUniqueOrThrow({
-        where: { id: payload.marketplaceId },
-      });
-      await this.db.marketplace.update({
-        where: { id: channel.id },
-        data: { syncStatus: "SYNCING" },
-      });
-      // Bounded batches avoid loading a merchant's entire catalog into memory.
-      let cursor: string | undefined;
-      while (true) {
-        const variants = await this.db.variant.findMany({
-          where: { product: { status: "ACTIVE" } },
-          include: {
-            stocks: true,
-            listings: { where: { marketplaceId: channel.id } },
-          },
-          orderBy: { id: "asc" },
-          take: 100,
-          ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-        });
-        if (!variants.length) break;
-        const adapter = new MockMarketplaceAdapter(channel.code);
-        const result = await adapter.sync(
-          variants.map((v) => ({
-            sku: v.sku,
-            priceCents: v.listings[0]?.priceOverrideCents ?? v.priceCents,
-            available: Math.min(
-              v.stocks.reduce((n, s) => n + s.onHand - s.reserved, 0),
-              v.listings[0]?.inventoryOverride ?? Number.MAX_SAFE_INTEGER,
-            ),
-          })),
-        );
-        await this.db.$transaction(
-          result.map((row) => {
-            const variant = variants.find((v) => v.sku === row.sku)!;
-            return this.db.listing.upsert({
-              where: {
-                marketplaceId_variantId: {
-                  marketplaceId: channel.id,
-                  variantId: variant.id,
-                },
-              },
-              create: {
-                marketplaceId: channel.id,
-                variantId: variant.id,
-                externalId: row.externalId,
-                syncStatus: "SYNCED",
-                syncedAt: new Date(),
-              },
-              update: {
-                externalId: row.externalId,
-                syncStatus: "SYNCED",
-                syncedAt: new Date(),
-              },
-            });
-          }),
-        );
-        cursor = variants[variants.length - 1].id;
-      }
-      await this.db.marketplace.update({
-        where: { id: channel.id },
-        data: {
-          syncStatus: "SYNCED",
-          lastSyncedAt: new Date(),
-          lastError: null,
-        },
-      });
-      await this.db.activity.create({
-        data: {
-          actorName: "Sync worker",
-          action: "Completed mock marketplace sync",
-          entityType: "marketplace",
-          entityId: channel.id,
-          metadata: { code: channel.code },
-        },
-      });
-      await this.cache.invalidate();
+      await this.marketplaceSync.execute(payload.marketplaceId, payload.runId);
       return;
     }
     if (job.type === "LOW_STOCK") {

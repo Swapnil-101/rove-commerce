@@ -41,6 +41,39 @@ try {
   await page.getByRole("heading", { name: "Product catalog" }).waitFor();
   await page.screenshot({ path: "docs/products-desktop.png", fullPage: true });
   const docs = await context.request.get(base + "/api/openapi.json");
+  await page.goto(base + "/marketplaces");
+  await page.locator(".connected-market").first().waitFor();
+  await page.screenshot({
+    path: "docs/marketplaces-desktop.png",
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "View store", exact: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Permissions", exact: true }).click();
+  await page.getByRole("checkbox").first().waitFor();
+  await page.screenshot({
+    path: "docs/marketplace-permissions.png",
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "Incoming orders", exact: true })
+    .click();
+  await page.getByRole("dialog").locator("table").waitFor();
+  await page.screenshot({
+    path: "docs/marketplace-orders.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Close dialog" }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(
+    () => document.querySelector("aside").getBoundingClientRect().right <= 1,
+  );
+  await page.screenshot({
+    path: "docs/marketplaces-mobile.png",
+    fullPage: true,
+  });
   if (!docs.ok()) throw new Error("OpenAPI unavailable");
   await mkdir("docs", { recursive: true });
   const { writeFile } = await import("node:fs/promises");

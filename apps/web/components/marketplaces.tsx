@@ -1,53 +1,76 @@
 "use client";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Info, RefreshCw } from "lucide-react";
+import { Info, RefreshCw, ShieldCheck, Store, ShoppingBag } from "lucide-react";
 import { api } from "@/lib/api";
 import { useSave } from "@/lib/hooks";
-import { Listing, Marketplace, Page, money, time } from "@/lib/types";
+import { Marketplace, time } from "@/lib/types";
 import { useUser } from "./providers";
-import {
-  Badge,
-  ErrorBox,
-  Field,
-  Heading,
-  Loading,
-  Modal,
-  Pagination,
-  Submit,
-  Table,
-} from "./ui";
+import { Badge, ErrorBox, Heading, Loading } from "./ui";
+import { StoreDetails, storePermissions } from "./marketplace-details";
 export function Marketplaces() {
   const { data, error, isPending } = useQuery({
     queryKey: ["marketplaces"],
     queryFn: () => api<Marketplace[]>("/marketplaces"),
-    refetchInterval: 5000,
+    refetchInterval: 2500,
   });
   const { data: user } = useUser();
   const writable = ["ADMIN", "OPERATIONS"].includes(user?.role || "");
-  const [selected, setSelected] = useState<Marketplace | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const sync = useSave(
     (id: string) =>
-      api("/marketplaces/" + id + "/sync", { method: "POST", body: "{}" }),
-    "Sync queued. Status will update automatically.",
+      api(`/marketplaces/${id}/sync`, { method: "POST", body: "{}" }),
+    "Sync queued. Catalog and incoming orders will update automatically.",
   );
+  const current = data?.find((c) => c.id === selected);
   return (
     <>
       <Heading
         title="Marketplaces"
-        description="Keep your catalog, pricing and availability connected across channels."
+        description="Five connected stores. One catalog, one inventory and one order workflow."
       />
       <div className="info-banner">
         <Info size={18} />
         <div>
-          <strong>Simulated integrations</strong>
+          <strong>Connected mock stores</strong>
           <p>
-            All five adapters run in mock mode. Sync jobs process real catalog
-            records locally; no external marketplace accounts or credentials are
-            used.
+            Explore realistic store accounts, published listings and incoming
+            orders. Every connector permission starts enabled. Data stays in
+            this demo; no real marketplace credentials are needed.
           </p>
         </div>
       </div>
+      {data && (
+        <div className="connector-summary">
+          <div>
+            <Store size={19} />
+            <span>
+              <strong>
+                {data.filter((c) => c.connectionStatus === "CONNECTED").length}{" "}
+                / {data.length}
+              </strong>{" "}
+              connected stores
+            </span>
+          </div>
+          <div>
+            <ShieldCheck size={19} />
+            <span>
+              <strong>
+                {data.reduce((n, c) => n + c.permissions.length, 0)} /{" "}
+                {data.length * 10}
+              </strong>{" "}
+              permissions granted
+            </span>
+          </div>
+          <div>
+            <ShoppingBag size={19} />
+            <span>
+              <strong>{data.reduce((n, c) => n + c.pendingOrders, 0)}</strong>{" "}
+              orders awaiting import
+            </span>
+          </div>
+        </div>
+      )}
       {sync.error && <ErrorBox error={sync.error} />}
       {isPending ? (
         <Loading />
@@ -55,228 +78,113 @@ export function Marketplaces() {
         <ErrorBox error={error} />
       ) : (
         <div className="market-grid">
-          {data?.map((c) => (
-            <section className="market-card" key={c.id}>
-              <div className="market-logo">
-                <i>{c.name[0]}</i>
-                {c.name}
-                <span className="connection-mode">Mock</span>
-              </div>
-              <p>
-                {c.code === "AMAZON"
-                  ? "Your catalog on the world’s largest marketplace."
-                  : c.code === "SHOPIFY"
-                    ? "Your direct-to-customer storefront."
-                    : "Reach customers through your " + c.name + " catalog."}
-              </p>
-              <div className="market-meta">
-                <div>
-                  <span>Listings</span>
-                  <strong>{c._count.listings}</strong>
-                </div>
-                <div>
-                  <span>Orders</span>
-                  <strong>{c._count.orders}</strong>
-                </div>
-                <div>
-                  <span>Sync status</span>
-                  <Badge value={c.syncStatus} />
-                </div>
-              </div>
-              <p>
-                Last synced: {c.lastSyncedAt ? time(c.lastSyncedAt) : "Never"}
-              </p>
-              {c.lastError && <div className="error-box">{c.lastError}</div>}
-              <footer>
-                <button
-                  className="button secondary"
-                  onClick={() => setSelected(c)}
-                >
-                  View listings
-                </button>
-                {writable && (
-                  <button
-                    className="button"
-                    disabled={
-                      sync.isPending ||
-                      ["QUEUED", "SYNCING"].includes(c.syncStatus)
-                    }
-                    onClick={() => sync.mutate(c.id)}
+          {data?.map((c) => {
+            const busy = ["QUEUED", "SYNCING"].includes(c.syncStatus);
+            const fullSync = [
+              "CATALOG_WRITE",
+              "PRICING_WRITE",
+              "INVENTORY_WRITE",
+              "ORDERS_READ",
+              "ORDERS_WRITE",
+              "CUSTOMERS_READ",
+            ].every((p) => c.permissions.includes(p));
+            return (
+              <section className="market-card connected-market" key={c.id}>
+                <div className="market-logo">
+                  <i
+                    className={"market-initial market-" + c.code.toLowerCase()}
                   >
-                    <RefreshCw
-                      size={14}
-                      className={
-                        ["QUEUED", "SYNCING"].includes(c.syncStatus)
-                          ? "spin"
-                          : ""
-                      }
-                    />
-                    Sync now
-                  </button>
+                    {c.name[0]}
+                  </i>
+                  {c.name}
+                  <span className="connection-mode">Mock</span>
+                </div>
+                <div className="market-connection-line">
+                  <Badge value={c.connectionStatus} />
+                  <span>{c.region} · USD</span>
+                </div>
+                <h3 className="market-account">
+                  {c.accountName || "ROVE Demo Store"}
+                </h3>
+                <p className="seller-id">
+                  {c.externalSellerId || "Mock account ready"}
+                </p>
+                <div className="market-meta">
+                  <div>
+                    <span>Listings</span>
+                    <strong>{c._count.listings}</strong>
+                  </div>
+                  <div>
+                    <span>Awaiting import</span>
+                    <strong>{c.pendingOrders}</strong>
+                  </div>
+                  <div>
+                    <span>Sync status</span>
+                    <Badge value={c.syncStatus} />
+                  </div>
+                </div>
+                <div className="store-permission-line">
+                  <ShieldCheck size={15} />
+                  <span>
+                    {c.permissions.length === storePermissions.length
+                      ? "All permissions enabled"
+                      : `${c.permissions.length} of 10 permissions enabled`}
+                  </span>
+                </div>
+                <p>
+                  Last synced:{" "}
+                  {c.lastSyncedAt ? time(c.lastSyncedAt) : "Not yet"}
+                </p>
+                {c.latestRun && (
+                  <p className="last-sync-result">
+                    Last run: {c.latestRun.published} published ·{" "}
+                    {c.latestRun.imported} imported · {c.latestRun.failed}{" "}
+                    failed
+                  </p>
                 )}
-              </footer>
-            </section>
-          ))}
+                {c.lastError && <div className="error-box">{c.lastError}</div>}
+                <footer>
+                  <button
+                    className="button secondary"
+                    onClick={() => setSelected(c.id)}
+                  >
+                    View store
+                  </button>
+                  {writable && (
+                    <button
+                      className="button"
+                      disabled={
+                        sync.isPending ||
+                        busy ||
+                        c.connectionStatus !== "CONNECTED" ||
+                        !fullSync
+                      }
+                      onClick={() => sync.mutate(c.id)}
+                    >
+                      <RefreshCw size={14} className={busy ? "spin" : ""} />
+                      {busy ? "Syncing…" : "Sync now"}
+                    </button>
+                  )}
+                </footer>
+                {writable && !fullSync && (
+                  <p className="store-footnote">
+                    An Admin can grant the permissions needed to sync this
+                    store.
+                  </p>
+                )}
+              </section>
+            );
+          })}
         </div>
       )}
-      {selected && (
-        <Listings
-          marketplace={selected}
+      {current && (
+        <StoreDetails
+          channel={current}
           writable={writable}
+          admin={user?.role === "ADMIN"}
           onClose={() => setSelected(null)}
         />
       )}
     </>
-  );
-}
-function Listings({
-  marketplace,
-  writable,
-  onClose,
-}: {
-  marketplace: Marketplace;
-  writable: boolean;
-  onClose: () => void;
-}) {
-  const [page, setPage] = useState(1);
-  const [edit, setEdit] = useState<Listing | null>(null);
-  const { data, error, isPending } = useQuery({
-    queryKey: ["marketplaces", "listings", marketplace.id, page],
-    queryFn: () =>
-      api<Page<Listing>>(
-        "/marketplaces/" + marketplace.id + "/listings?page=" + page,
-      ),
-  });
-  return (
-    <Modal title={marketplace.name + " listings"} onClose={onClose} wide>
-      {edit ? (
-        <Override listing={edit} onDone={() => setEdit(null)} />
-      ) : isPending ? (
-        <Loading />
-      ) : error ? (
-        <ErrorBox error={error} />
-      ) : (
-        data && (
-          <>
-            <p className="muted" style={{ marginBottom: 18 }}>
-              Channel overrides are independent from base prices. Inventory
-              overrides cap published availability.
-            </p>
-            <Table
-              items={data.items}
-              columns={[
-                {
-                  label: "SKU",
-                  render: (l) => (
-                    <div className="cell-stack">
-                      <strong>{l.variant.sku}</strong>
-                      <small>{l.variant.product?.name}</small>
-                    </div>
-                  ),
-                },
-                {
-                  label: "Price",
-                  render: (l) =>
-                    money(l.priceOverrideCents ?? l.variant.priceCents),
-                },
-                {
-                  label: "Override cap",
-                  render: (l) => l.inventoryOverride ?? "No cap",
-                },
-                {
-                  label: "Status",
-                  render: (l) => <Badge value={l.syncStatus} />,
-                },
-                {
-                  label: "Actions",
-                  render: (l) =>
-                    writable ? (
-                      <button className="text-link" onClick={() => setEdit(l)}>
-                        Edit overrides
-                      </button>
-                    ) : (
-                      <span className="muted">Read only</span>
-                    ),
-                },
-              ]}
-            />
-            <Pagination data={data} onPage={setPage} />
-          </>
-        )
-      )}
-    </Modal>
-  );
-}
-function Override({
-  listing,
-  onDone,
-}: {
-  listing: Listing;
-  onDone: () => void;
-}) {
-  const [price, setPrice] = useState(
-    listing.priceOverrideCents === null
-      ? ""
-      : String(listing.priceOverrideCents / 100),
-  );
-  const [inventory, setInventory] = useState(
-    listing.inventoryOverride === null ? "" : String(listing.inventoryOverride),
-  );
-  const save = useSave(
-    () =>
-      api("/marketplaces/listings/" + listing.id, {
-        method: "PATCH",
-        body: JSON.stringify({
-          priceOverrideCents:
-            price === "" ? null : Math.round(Number(price) * 100),
-          inventoryOverride: inventory === "" ? null : Number(inventory),
-        }),
-      }),
-    "Overrides saved. Run a sync to publish them.",
-    onDone,
-  );
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        save.mutate(undefined);
-      }}
-    >
-      <h3 style={{ marginBottom: 18 }}>{listing.variant.sku}</h3>
-      {save.error && <ErrorBox error={save.error} />}
-      <Field
-        label="Price override (USD)"
-        hint={
-          "Leave blank to use the base price of " +
-          money(listing.variant.priceCents)
-        }
-      >
-        <input
-          type="number"
-          min=".01"
-          step=".01"
-          value={price}
-          onChange={(e) => setPrice(e.target.value)}
-        />
-      </Field>
-      <Field
-        label="Inventory cap"
-        hint="Leave blank to publish all available inventory. Cannot increase actual stock."
-      >
-        <input
-          type="number"
-          min={0}
-          max={1000000}
-          value={inventory}
-          onChange={(e) => setInventory(e.target.value)}
-        />
-      </Field>
-      <div className="form-actions">
-        <button type="button" className="button secondary" onClick={onDone}>
-          Back to listings
-        </button>
-        <Submit pending={save.isPending} />
-      </div>
-    </form>
   );
 }

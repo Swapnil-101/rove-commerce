@@ -49,19 +49,21 @@ Seed: 12 products, 24 variants, five marketplaces, three warehouses, 72 stock ba
 
 ## Functional scope
 
-| Module                 | Implemented behavior                                                                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Authentication         | bcrypt passwords, JWT access cookies, digest-only rotating refresh tokens, replay detection, database-backed sessions, RBAC and device revocation |
-| Dashboard              | SQL-derived KPIs, revenue trend, marketplace contribution, date ranges, CSV export, latest orders, activity and live invalidation                 |
-| Product information    | Product creation, descriptions, categories, variants/SKUs, attributes, integer prices, lifecycle status and HTTPS media metadata                  |
-| Marketplaces           | All five channel adapters, durable sync jobs, status/error tracking, external IDs and per-listing price/inventory overrides                       |
-| Orders                 | Idempotent creation, price snapshots, stock reservations, guarded workflow, optimistic versions, history and audit trail                          |
-| Inventory              | Per-warehouse balances, opening stock, conditional reservations, adjustments, atomic transfers, movement ledger, expiry and low-stock alerts      |
-| Support                | Customer tickets, priorities, elapsed-hour SLA deadlines, overdue states, resolution and protected file attachments                               |
-| Notifications/activity | Per-user notifications, read state and database audit records for business mutations                                                              |
-| Search                 | Products/SKUs, orders/customer identity and customers; bounded parameterized PostgreSQL search                                                    |
+| Module                 | Implemented behavior                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authentication         | bcrypt passwords, JWT access cookies, digest-only rotating refresh tokens, replay detection, database-backed sessions, RBAC and device revocation       |
+| Dashboard              | SQL-derived KPIs, revenue trend, marketplace contribution, date ranges, CSV export, latest orders, activity and live invalidation                       |
+| Product information    | Product creation, descriptions, categories, variants/SKUs, attributes, integer prices, lifecycle status and HTTPS media metadata                        |
+| Marketplaces           | Five connected mock stores, ten connector permissions each, published catalog snapshots, simulated purchases, idempotent order import and sync receipts |
+| Orders                 | Idempotent creation, price snapshots, stock reservations, guarded workflow, optimistic versions, history and audit trail                                |
+| Inventory              | Per-warehouse balances, opening stock, conditional reservations, adjustments, atomic transfers, movement ledger, expiry and low-stock alerts            |
+| Support                | Customer tickets, priorities, elapsed-hour SLA deadlines, overdue states, resolution and protected file attachments                                     |
+| Notifications/activity | Per-user notifications, read state and database audit records for business mutations                                                                    |
+| Search                 | Products/SKUs, orders/customer identity and customers; bounded parameterized PostgreSQL search                                                          |
 
-**Marketplace integrations are intentionally mocked.** The assignment did not provide external API credentials. Syncs operate on the real local catalog and update real listing records; no request is sent to Amazon, Walmart, Shopify, eBay or Best Buy.
+**Marketplace integrations are intentionally mocked.** All five stores start connected with all ten connector permissions. Syncs publish real local catalog data into persistent store snapshots and import fictional purchases into normal platform orders with stock reservations. No request is sent to Amazon, Walmart, Shopify, eBay or Best Buy. Platform roles remain enforced separately from connector permissions.
+
+Open **Marketplaces → View store** to inspect listings, incoming orders, sync history and permissions. **Simulate order → Import orders** demonstrates the complete flow. For an existing demo database, run `npm run db:mock`; with the app running, `npm run demo:sync` syncs all five stores. See the [mock integration guide](docs/mock-marketplaces.md) for scopes, retry behavior and fixture details.
 
 ## Structure
 
@@ -90,6 +92,7 @@ Controllers validate transport input and enforce roles. Services own business ru
 - [Review of the supplied reference architecture](docs/reference-analysis.md)
 - [Demo recording guide](docs/demo-walkthrough.md) — automated recording: `output/demo/rove-commerce-walkthrough.webm` (6m 17s)
 - [API conventions and endpoint reference](docs/api.md)
+- [Connected mock marketplace guide](docs/mock-marketplaces.md)
 - [Deployment handoff](docs/deployment.md)
 - [Recorded verification and limits](docs/verification.md)
 - Live Swagger/OpenAPI at `/api/docs` and `/api/openapi.json`
@@ -121,7 +124,7 @@ Dependency verification reports **0 known vulnerabilities** for the current lock
 
 GitHub publication and cloud deployment are **deferred at the applicant's request**. No live public URL or successful remote CI/deployment is claimed. Deployment files and the workflow are provided for the later publishing step; Docker image execution still needs verification once Docker is healthy.
 
-The automated video is local output and is ignored by Git. Upload it separately and add the final link when submitting.
+The automated video is local output and is ignored by Git. It predates the expanded connected-store screens; record a fresh walkthrough before submission. Upload it separately and add the final link when submitting.
 
 Before submission, select a host, configure HTTPS and secrets, run migrations and the explicitly enabled demo seed, verify all four roles, record the walkthrough, and add the final live URL, repository URL and demo video link below.
 

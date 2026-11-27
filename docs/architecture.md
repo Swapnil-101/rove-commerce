@@ -42,6 +42,9 @@ erDiagram
   Product ||--o{ Media : describes
   Variant ||--o{ Listing : publishes
   Marketplace ||--o{ Listing : contains
+  Marketplace ||--o{ MarketplaceSyncRun : records
+  Marketplace ||--o{ MockMarketplaceOrder : receives
+  Order ||--o| MockMarketplaceOrder : imports
   Variant ||--o{ Stock : holds
   Warehouse ||--o{ Stock : stores
   Stock ||--o{ InventoryMovement : records
@@ -118,7 +121,9 @@ The complete schema and reproducible initial migration live in `prisma/`. UUID i
 
 ## Background work and real-time delivery
 
-`Job` doubles as a transactional outbox and durable work queue. Workers atomically claim with `FOR UPDATE SKIP LOCKED`, use finite leases, recover abandoned jobs, retry with exponential backoff and mark exhausted jobs failed. Marketplace listing upserts are idempotent. Catalog sync processes bounded batches of 100 variants. Mock adapters generate deterministic external IDs and never contact real marketplaces.
+`Job` doubles as a transactional outbox and durable work queue. Workers atomically claim with `FOR UPDATE SKIP LOCKED`, use finite leases, recover abandoned jobs, retry with exponential backoff and mark exhausted jobs failed. Marketplace listing upserts are idempotent. Catalog sync processes bounded batches of 100 variants; order imports read batches of 50 source purchases. Mock connectors generate deterministic external listing IDs and never contact real marketplaces.
+
+Each mock store persists its account identity, connection state and ten connector grants. Listing snapshots retain published price and availability separately from configured overrides. A scoped sync first imports purchases through the existing transactional order engine, then publishes inventory reflecting new reservations. External-order-derived idempotency keys and unique source-to-platform links recover safely after a worker crash. Individual failed purchases produce a PARTIAL receipt and can be retried. Connection settings and listing overrides are locked while a sync is queued/running. Connector grants are enforced independently of application RBAC. See [mock integration details](mock-marketplaces.md).
 
 Workers publish invalidations through Redis PubSub. Authenticated SSE connections refetch the relevant queries. A 20-second heartbeat rechecks sessions and provides a polling fallback. The PostgreSQL records remain the source of truth if a transient event is missed.
 
