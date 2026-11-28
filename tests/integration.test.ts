@@ -117,6 +117,38 @@ suite("API integration against real PostgreSQL", () => {
   it("rejects anonymous access", async () => {
     expect((await request("/orders")).status).toBe(401);
   });
+  it("notifies operations when an opening balance is already low", async () => {
+    const stock = (
+      await request("/inventory?limit=100", "GET", undefined, admin)
+    ).body.items.find((s: any) => s.id === secondStockId);
+    const title = "Low stock: " + stock.variant.sku;
+    let notice;
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const notices = await request(
+        "/notifications?limit=100",
+        "GET",
+        undefined,
+        admin,
+      );
+      notice = notices.body.items.find((n: any) => n.title === title);
+      if (notice) break;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    expect(notice).toMatchObject({
+      title,
+      body: "0 available at " + stock.warehouse.name,
+      href: "/inventory",
+    });
+    const supportNotices = await request(
+      "/notifications?limit=100",
+      "GET",
+      undefined,
+      support,
+    );
+    expect(supportNotices.body.items.some((n: any) => n.title === title)).toBe(
+      false,
+    );
+  });
   it("sets HttpOnly cookies without exposing tokens in response JSON", async () => {
     const result = await request("/auth/login", "POST", {
       email: "operations@rove.demo",

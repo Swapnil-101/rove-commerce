@@ -64,9 +64,7 @@ export function Dashboard({ initial }: { initial?: Summary }) {
   return (
     <>
       <Heading
-        eyebrow="YOUR BUSINESS, AT A GLANCE"
         title="Commerce overview"
-        description="A clear picture of what’s moving across your channels."
         action={
           <>
             <label className="period-select">
@@ -88,8 +86,7 @@ export function Dashboard({ initial }: { initial?: Summary }) {
         }
       />
       <div className="live-note">
-        <span className="live-dot" /> Live workspace updates <span>·</span>{" "}
-        Revenue includes confirmed, packed, shipped and delivered orders
+        Revenue from confirmed, packed, shipped and delivered orders
       </div>
       <div className="stats-grid">
         <Stat
@@ -136,7 +133,6 @@ export function Dashboard({ initial }: { initial?: Summary }) {
           label="Active products"
           value={data.activeProducts}
           icon={<Package size={19} />}
-          detail="Across your product catalog"
         />
         <Stat
           label="Available inventory"
@@ -154,7 +150,6 @@ export function Dashboard({ initial }: { initial?: Summary }) {
           <div className="panel-heading">
             <div>
               <h2>Revenue performance</h2>
-              <p>Your sales across all marketplaces</p>
             </div>
             <span className="chart-key">
               <i />
@@ -167,7 +162,6 @@ export function Dashboard({ initial }: { initial?: Summary }) {
           <div className="panel-heading">
             <div>
               <h2>Sales by channel</h2>
-              <p>Where your revenue comes from</p>
             </div>
             <StoreIcon />
           </div>
@@ -210,7 +204,7 @@ export function Dashboard({ initial }: { initial?: Summary }) {
           <TriangleAlert size={20} />
         </div>
         <div>
-          <strong>A little attention goes a long way</strong>
+          <strong>Needs attention</strong>
           <p>
             {data.lowStock} inventory balances are running low and{" "}
             {data.openTickets} support tickets are open.
@@ -225,7 +219,6 @@ export function Dashboard({ initial }: { initial?: Summary }) {
           <div className="panel-heading">
             <div>
               <h2>Recent orders</h2>
-              <p>The latest activity from your stores</p>
             </div>
             <Link href="/orders" className="text-link">
               View all orders
@@ -265,7 +258,6 @@ export function Dashboard({ initial }: { initial?: Summary }) {
           <div className="panel-heading">
             <div>
               <h2>Latest activity</h2>
-              <p>Your team, in motion</p>
             </div>
             <Link href="/activity" className="text-link">
               View all

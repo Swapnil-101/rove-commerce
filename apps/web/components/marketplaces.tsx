@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Info, RefreshCw, ShieldCheck, Store, ShoppingBag } from "lucide-react";
+import { RefreshCw, ShieldCheck, Store, ShoppingBag } from "lucide-react";
 import { api } from "@/lib/api";
 import { useSave } from "@/lib/hooks";
 import { Marketplace, time } from "@/lib/types";
@@ -20,26 +20,12 @@ export function Marketplaces() {
   const sync = useSave(
     (id: string) =>
       api(`/marketplaces/${id}/sync`, { method: "POST", body: "{}" }),
-    "Sync queued. Catalog and incoming orders will update automatically.",
+    "Sync queued",
   );
   const current = data?.find((c) => c.id === selected);
   return (
     <>
-      <Heading
-        title="Marketplaces"
-        description="Five connected stores. One catalog, one inventory and one order workflow."
-      />
-      <div className="info-banner">
-        <Info size={18} />
-        <div>
-          <strong>Connected mock stores</strong>
-          <p>
-            Explore realistic store accounts, published listings and incoming
-            orders. Every connector permission starts enabled. Data stays in
-            this demo; no real marketplace credentials are needed.
-          </p>
-        </div>
-      </div>
+      <Heading title="Marketplaces" />
       {data && (
         <div className="connector-summary">
           <div>

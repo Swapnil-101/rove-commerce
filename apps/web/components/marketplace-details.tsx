@@ -114,7 +114,7 @@ export function StoreDetails({
         method: "POST",
         body: "{}",
       }),
-    "New mock order received. Import orders to reserve its inventory.",
+    "Simulated order created",
   );
   const busy = ["QUEUED", "SYNCING"].includes(channel.syncStatus),
     connected = channel.connectionStatus === "CONNECTED";
@@ -162,10 +162,6 @@ export function StoreDetails({
           listings.data && (
             <>
               <div className="store-tab-toolbar">
-                <p>
-                  Compare your configured values with the last published store
-                  data.
-                </p>
                 {writable && (
                   <button
                     className="button secondary"
@@ -244,10 +240,7 @@ export function StoreDetails({
       {tab === "Incoming orders" && (
         <>
           <div className="store-tab-toolbar">
-            <p>
-              Mock store purchases become normal platform orders with stock
-              reservations.
-            </p>
+            <p>Importing orders reserves inventory.</p>
             {writable && (
               <div className="store-tab-actions">
                 <button
@@ -344,10 +337,6 @@ export function StoreDetails({
                   ]}
                 />
                 <Pagination data={orders.data} onPage={setPage} />
-                <p className="store-footnote">
-                  Mock imports use current channel prices. Repeated syncs keep
-                  the same platform order and never reserve stock twice.
-                </p>
               </>
             )
           )}
@@ -428,7 +417,7 @@ function Connection({
         method: "PATCH",
         body: JSON.stringify({ connectionStatus, permissions }),
       }),
-    "Mock store connection updated",
+    "Connection updated",
   );
   return (
     <form
@@ -444,10 +433,6 @@ function Connection({
           <strong>
             {permissions.length} of 10 connector permissions enabled
           </strong>
-          <p>
-            These permissions control the simulated store connection. Your
-            platform role still controls which actions you can perform.
-          </p>
         </div>
       </div>
       <Field label="Connection status">
@@ -578,7 +563,7 @@ function Override({
       </Field>
       <Field
         label="Inventory cap"
-        hint="Leave blank for all available units. A cap can reduce advertised inventory, never increase actual stock."
+        hint="Leave blank to publish all available stock."
       >
         <input
           type="number"

@@ -29,7 +29,6 @@ export function Inventory() {
     <>
       <Heading
         title="Inventory"
-        description="Know what’s available, what’s reserved and what needs attention."
         action={
           writable && (
             <button className="button" onClick={() => setCreate(true)}>

@@ -26,9 +26,9 @@ Set `WEB_ORIGIN` to the exact browser origin. In development, `http://127.0.0.1:
 
 ### Current local machine
 
-Docker's daemon became unresponsive during setup. An isolated native PostgreSQL instance was initialized under `/private/tmp/rove-postgres-20261127`, bound to `127.0.0.1:55433`. The ignored `.env` contains this local connection. It is separate from the supplied employer project. The normal Compose configuration remains portable and uses port 55432.
+Local development now uses the supplied Docker Compose services: PostgreSQL on `127.0.0.1:55432` and Redis on `127.0.0.1:56379`. The ignored `.env` matches `.env.example` for these connections. Start Docker Desktop, then run `npm run infra:up` before `npm run dev`.
 
-Redis is also running natively on `127.0.0.1:56380`, with its data under `/private/tmp/rove-redis-20261127`. Both PostgreSQL and Redis are active for the current local verification.
+Earlier setup used temporary native services on ports 55433 and 56380. Those instances are no longer available. If an older `.env` still references those ports, update `DATABASE_URL` and `REDIS_URL` from `.env.example` while preserving your other settings.
 
 For an environment without Redis, explicitly set `LOCAL_WITHOUT_REDIS=true` for development only. This uses bounded process-local caching and rate limiting and 20-second update polling. It is **disabled in production**. Prefer Redis for production and CI.
 

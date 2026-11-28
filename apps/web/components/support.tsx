@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Paperclip, Plus } from "lucide-react";
 import { api } from "@/lib/api";
@@ -44,7 +44,6 @@ export function Support() {
     <>
       <Heading
         title="Customer support"
-        description="Help every customer, with clear priorities and response deadlines."
         action={
           writable && (
             <button className="button" onClick={() => setCreate(true)}>
@@ -212,6 +211,7 @@ function TicketDetail({
   });
   const [status, setStatus] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const update = useSave(
     () =>
       api("/support/" + id, {
@@ -230,7 +230,10 @@ function TicketDetail({
       });
     },
     "Attachment uploaded",
-    () => setFile(null),
+    () => {
+      setFile(null);
+      if (fileInput.current) fileInput.current.value = "";
+    },
   );
   return (
     <Modal title={data?.number || "Support ticket"} onClose={onClose} wide>
@@ -323,10 +326,10 @@ function TicketDetail({
                 >
                   <Field
                     label="Attach a file"
-                    hint="PNG, JPEG or PDF. Maximum 5 MB. Files are downloaded, never displayed inline."
+                    hint="PNG, JPEG or PDF, up to 5 MB."
                   >
                     <input
-                      key={file ? "selected" : "empty"}
+                      ref={fileInput}
                       type="file"
                       accept="image/png,image/jpeg,application/pdf"
                       required

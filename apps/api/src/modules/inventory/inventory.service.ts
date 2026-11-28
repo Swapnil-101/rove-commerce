@@ -186,6 +186,7 @@ export class InventoryService {
         },
       });
       await audit(tx, actor, "Opened inventory balance", "stock", stock.id);
+      await lowStock(tx, stock.id);
       return stock;
     });
     await this.cache.invalidate();

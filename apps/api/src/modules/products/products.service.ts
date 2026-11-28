@@ -117,7 +117,7 @@ export class ProductService {
     return result;
   }
   async media(id: string, dto: MediaDto, actor: Actor) {
-    return this.db.$transaction(async (tx) => {
+    const result = await this.db.$transaction(async (tx) => {
       const count = await tx.media.count({ where: { productId: id } });
       if (count >= 10)
         throw new BadRequestException("Maximum 10 media per product");
@@ -125,5 +125,7 @@ export class ProductService {
       await audit(tx, actor, "Added product media", "product", id);
       return item;
     });
+    await this.cache.invalidate();
+    return result;
   }
 }

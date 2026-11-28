@@ -38,6 +38,25 @@ test("admin navigates all modules and searches globally", async ({ page }) => {
     page.getByRole("dialog").getByRole("link").first(),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close dialog" }).click();
+  await page.goto("/products");
+  await page
+    .getByRole("textbox", { name: "Search records" })
+    .fill("no-match-product");
+  await page.getByRole("button", { name: "Search anything" }).click();
+  await page.getByRole("textbox", { name: "Global search" }).fill("ROVE");
+  const productLink = page
+    .getByRole("dialog")
+    .getByRole("link")
+    .filter({ hasText: "Product ·" })
+    .first();
+  const productName = await productLink.locator("strong").innerText();
+  await productLink.click();
+  await expect(
+    page.getByRole("textbox", { name: "Search records" }),
+  ).toHaveValue(productName);
+  await expect(
+    page.getByRole("button", { name: new RegExp(productName) }).first(),
+  ).toBeVisible();
 });
 test("admin creates a product with two variants and updates its price", async ({
   page,
@@ -71,6 +90,23 @@ test("admin creates a product with two variants and updates its price", async ({
   await expect(
     page.getByRole("dialog").getByText("Premium", { exact: true }),
   ).toBeVisible();
+  const premium = page
+    .getByRole("dialog")
+    .locator(".variant-row")
+    .filter({ hasText: "Premium" });
+  await premium
+    .getByRole("spinbutton", { name: "Base price in dollars" })
+    .fill("149.95");
+  const priceUpdate = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/price") &&
+      response.request().method() === "PATCH",
+  );
+  await premium.getByRole("button", { name: "Update", exact: true }).click();
+  const response = await priceUpdate;
+  expect(response.ok()).toBe(true);
+  expect((await response.json()).priceCents).toBe(14995);
+  await expect(page.getByRole("status")).toContainText("Base price updated");
 });
 test("viewer sees data but cannot see mutation controls", async ({ page }) => {
   await login(page, "viewer");
@@ -223,6 +259,51 @@ test("dashboard has no serious or critical accessibility violations", async ({
         })),
       })),
   ).toEqual([]);
+});
+test("support can select, upload and download an attachment", async ({
+  page,
+}) => {
+  await login(page, "support");
+  await page.goto("/support");
+  await page.getByRole("button", { name: "New ticket", exact: true }).click();
+  const subject = "E2E Attachment " + Date.now();
+  await page.getByLabel("Subject", { exact: true }).fill(subject);
+  await page
+    .getByLabel("Description", { exact: true })
+    .fill("Customer supplied a screenshot of their camera settings.");
+  await page
+    .getByRole("button", { name: "Create ticket", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("textbox", { name: "Search records" }).fill(subject);
+  await page.getByRole("button", { name: new RegExp(subject) }).click();
+  const dialog = page.getByRole("dialog");
+  const input = dialog.getByLabel("Attach a file");
+  const buffer = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII=",
+    "base64",
+  );
+  for (const name of ["camera-settings.png", "camera-settings-updated.png"]) {
+    await input.setInputFiles({ name, mimeType: "image/png", buffer });
+    await expect
+      .poll(() =>
+        input.evaluate((element: HTMLInputElement) => element.files?.length),
+      )
+      .toBe(1);
+    await dialog
+      .getByRole("button", { name: "Upload attachment", exact: true })
+      .click();
+    await expect(dialog.getByRole("link", { name, exact: true })).toBeVisible();
+    await expect(input).toHaveValue("");
+  }
+  const link = dialog.getByRole("link", {
+    name: "camera-settings.png",
+    exact: true,
+  });
+  const response = await page.request.get((await link.getAttribute("href"))!);
+  expect(response.ok()).toBe(true);
+  expect(response.headers()["content-disposition"]).toContain("attachment");
+  expect((await response.body()).equals(buffer)).toBe(true);
 });
 test("mobile layout has no page overflow and navigation works", async ({
   page,

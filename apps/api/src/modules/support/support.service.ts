@@ -123,7 +123,7 @@ export class SupportService {
     const path = join(settings.uploads, storageKey);
     await writeFile(path, file.buffer, { flag: "wx", mode: 0o600 });
     try {
-      return await this.db.$transaction(async (tx) => {
+      const attachment = await this.db.$transaction(async (tx) => {
         const result = await tx.attachment.create({
           data: {
             ticketId: id,
@@ -140,6 +140,8 @@ export class SupportService {
         });
         return { id: result.id, filename: result.filename, size: result.size };
       });
+      await this.cache.invalidate();
+      return attachment;
     } catch (error) {
       await unlink(path).catch(() => {});
       throw error;

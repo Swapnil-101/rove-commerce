@@ -45,7 +45,6 @@ export function Orders() {
     <>
       <Heading
         title="Orders"
-        description="Follow every order from reservation to delivery."
         action={
           writable && (
             <button className="button" onClick={() => setCreate(true)}>

@@ -22,7 +22,7 @@ export function Heading({
 }: {
   eyebrow?: string;
   title: string;
-  description: string;
+  description?: string;
   action?: ReactNode;
 }) {
   return (
@@ -30,7 +30,7 @@ export function Heading({
       <div>
         {eyebrow && <span className="eyebrow">{eyebrow}</span>}
         <h1>{title}</h1>
-        <p>{description}</p>
+        {description && <p>{description}</p>}
       </div>
       <div className="heading-actions">{action}</div>
     </div>
@@ -39,7 +39,7 @@ export function Heading({
 export function Loading() {
   return (
     <div className="loading" role="status">
-      <LoaderCircle className="spin" size={22} /> Loading your workspace…
+      <LoaderCircle className="spin" size={22} /> Loading…
     </div>
   );
 }
@@ -63,7 +63,7 @@ export function ErrorBox({
 }
 export function Empty({
   title = "Nothing here yet",
-  description = "Try changing your search or create your first record.",
+  description = "Try changing your search or filters.",
 }: {
   title?: string;
   description?: string;

@@ -8,7 +8,6 @@ import {
   Check,
   Monitor,
   Plus,
-  ShieldCheck,
   UserRound,
 } from "lucide-react";
 import { api } from "@/lib/api";
@@ -46,7 +45,6 @@ export function Customers() {
     <>
       <Heading
         title="Customers"
-        description="The people behind your orders, all in one place."
         action={
           writable && (
             <button className="button" onClick={() => setCreate(true)}>
@@ -182,11 +180,7 @@ export function Notifications() {
     <>
       <Heading
         title="Notification center"
-        description={
-          data
-            ? `${data.unread} unread notifications. Stay close to what needs your attention.`
-            : "Stay close to what needs your attention."
-        }
+        description={data ? `${data.unread} unread notifications` : undefined}
       />
       <section className="panel">
         {read.error && <ErrorBox error={read.error} />}
@@ -246,10 +240,7 @@ export function Timeline() {
   const list = useList<Activity>("activity");
   return (
     <>
-      <Heading
-        title="Activity timeline"
-        description="A shared record of changes, decisions and work getting done."
-      />
+      <Heading title="Activity timeline" />
       <section className="panel">
         <FilterBar search={list.q} onSearch={list.setQ} />
         {list.isPending ? (
@@ -310,10 +301,7 @@ export function Settings() {
   );
   return (
     <>
-      <Heading
-        title="Account & sessions"
-        description="Your access, your devices and the security of your workspace."
-      />
+      <Heading title="Account & sessions" />
       <div className="settings-grid">
         <section className="panel settings-card">
           <h2>Your account</h2>
@@ -329,16 +317,6 @@ export function Settings() {
           </p>
           <div className="detail-section">
             <Badge value={user?.role || "VIEWER"} />
-            <p className="muted" style={{ marginTop: 12 }}>
-              Permissions are enforced at the API layer for every action.
-            </p>
-          </div>
-          <div className="detail-section">
-            <ShieldCheck size={22} className="positive" />
-            <p className="muted" style={{ marginTop: 9 }}>
-              Secure HttpOnly cookies, rotating refresh tokens and revocable
-              sessions.
-            </p>
           </div>
         </section>
         <section className="panel">

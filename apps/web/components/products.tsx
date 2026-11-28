@@ -28,7 +28,6 @@ export function Products() {
     <>
       <Heading
         title="Product catalog"
-        description="One source of truth for every product, variant and price."
         action={
           writable && (
             <button className="button" onClick={() => setCreate(true)}>

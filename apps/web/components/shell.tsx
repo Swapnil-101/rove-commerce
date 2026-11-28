@@ -8,7 +8,6 @@ import {
   Bell,
   Boxes,
   ChevronDown,
-  CircleHelp,
   Command,
   Headphones,
   LayoutDashboard,
@@ -17,7 +16,6 @@ import {
   Package,
   Search,
   Settings,
-  ShieldCheck,
   ShoppingBag,
   Store,
   Users,
@@ -138,21 +136,12 @@ export function Shell({ children }: { children: ReactNode }) {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="environment-card">
-            <ShieldCheck size={17} />
-            <div>
-              Demo workspace<small>Simulated marketplace adapters</small>
-            </div>
-          </div>
           <Link
             className={path === "/settings" ? "active" : ""}
             href="/settings"
           >
             <Settings size={18} /> Account & sessions
           </Link>
-          <a href="/api/docs" target="_blank" rel="noreferrer">
-            <CircleHelp size={18} /> API documentation
-          </a>
         </div>
         <div className="profile">
           <div className="avatar">
@@ -216,10 +205,6 @@ export function Shell({ children }: { children: ReactNode }) {
         </header>
         <main id="main-content" className="content">
           {children}
-          <footer className="page-footer">
-            <span>ROVE Commerce Operations</span>
-            <span>One workspace. Every channel.</span>
-          </footer>
         </main>
       </div>
       {search && <SearchDialog onClose={() => setSearch(false)} />}

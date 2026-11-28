@@ -303,28 +303,6 @@ small {
   padding-top: 35px;
   padding-bottom: 20px;
 }
-.environment-card {
-  background: #1b3236;
-  border: 1px solid #305047;
-  border-radius: 8px;
-  padding: 12px;
-  display: flex;
-  gap: 9px;
-  font-size: 0.78rem;
-  color: #61717c;
-  margin: 10px 2px 18px;
-}
-.environment-card > svg {
-  color: #61717c;
-  margin-top: 2px;
-  flex-shrink: 0;
-}
-.environment-card small {
-  display: block;
-  font-size: 0.75rem;
-  color: #61717c;
-  margin-top: 3px;
-}
 .sidebar-bottom > a {
   font-size: 0.79rem;
 }
@@ -489,16 +467,6 @@ small {
   color: #61717c;
   font-size: 0.75rem;
   margin: 0 0 26px;
-}
-.live-note > span:not(.live-dot) {
-  color: #61717c;
-}
-.live-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #3a9d7b;
-  box-shadow: 0 0 0 3px #e5f0ea;
 }
 .stats-grid {
   display: grid;
@@ -861,14 +829,6 @@ tbody tr:hover {
   display: block;
   margin-top: 3px;
 }
-.page-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 28px 1px 22px;
-  font-size: 0.75rem;
-  color: #61717c;
-}
 .filter-bar {
   display: flex;
   align-items: center;
@@ -1194,22 +1154,6 @@ tbody tr:hover {
   flex: 1;
   font-size: 0.77rem;
 }
-.info-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  background: #edf4f7;
-  border: 1px solid #dae7ef;
-  color: #61717c;
-  padding: 15px 19px;
-  border-radius: 9px;
-  margin-bottom: 24px;
-  font-size: 0.8rem;
-}
-.info-banner > svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-}
 .notification-list {
   padding: 0 22px;
 }
@@ -1405,42 +1349,12 @@ tbody tr:hover {
   z-index: 1;
   padding: 70px 0;
 }
-.login-copy .eyebrow {
-  color: #61717c;
-  letter-spacing: 0.18rem;
-  font-size: 0.75rem;
-}
 .login-copy h1 {
   font-size: 3.6rem;
   font-weight: 650;
   line-height: 1.16;
   letter-spacing: -0.15rem;
   margin: 22px 0;
-}
-.login-copy p {
-  color: #61717c;
-  font-size: 1rem;
-  line-height: 1.8;
-}
-.login-features {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  margin-top: 40px;
-  font-size: 0.82rem;
-  color: #61717c;
-}
-.login-features > div {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.login-features svg {
-  color: #61717c;
-}
-.login-foot {
-  font-size: 0.75rem;
-  color: #61717c;
 }
 .login-orbit {
   position: absolute;
@@ -1484,10 +1398,7 @@ tbody tr:hover {
 .login-form h2 {
   font-size: 1.8rem;
   letter-spacing: -0.05rem;
-}
-.login-form > p {
-  color: #61717c;
-  margin: 7px 0 30px;
+  margin-bottom: 30px;
 }
 .login-form .button {
   width: 100%;
@@ -1495,46 +1406,6 @@ tbody tr:hover {
 }
 .login-form .field {
   margin-bottom: 20px;
-}
-.demo-access {
-  margin: 28px 0;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 16px;
-  background: #fafcfa;
-}
-.demo-access strong {
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-.demo-access p {
-  color: #61717c;
-  font-size: 0.75rem;
-  margin: 5px 0 12px;
-}
-.demo-role-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.demo-role-buttons button {
-  background: #fff;
-  border: 1px solid #e0e7e2;
-  color: #61717c;
-  border-radius: 4px;
-  padding: 4px 7px;
-  font-size: 0.75rem;
-  text-transform: capitalize;
-}
-.demo-role-buttons button.selected {
-  color: #3a7858;
-  border-color: #91b4a0;
-  background: #eff6f0;
-}
-.login-form > small {
-  display: block;
-  text-align: center;
-  font-size: 0.75rem;
 }
 .skip-link {
   position: fixed;
@@ -1715,12 +1586,6 @@ tbody tr:hover {
   .login-copy h1 {
     font-size: 2.5rem;
   }
-  .login-copy p {
-    font-size: 0.9rem;
-  }
-  .login-features {
-    font-size: 0.75rem;
-  }
   .skip-link {
     left: 20px;
   }
@@ -1886,10 +1751,6 @@ tbody tr:hover {
     min-height: 100vh;
     padding: 35px 25px;
   }
-  .page-footer {
-    font-size: 0.75rem;
-    gap: 10px;
-  }
   .timeline-item time {
     white-space: normal;
     text-align: right;
@@ -1910,9 +1771,6 @@ tbody tr:hover {
   }
   .section-tabs button {
     font-size: 0.76rem;
-  }
-  .info-banner {
-    font-size: 0.75rem;
   }
   .detail-section .table-wrap {
     margin: 0 -20px;
@@ -2017,8 +1875,7 @@ table,
 .channel-name,
 .stat-detail,
 .panel-heading p,
-.pagination,
-.page-footer {
+.pagination {
   color: #61717c;
 }
 .topbar .breadcrumbs,
@@ -2060,18 +1917,6 @@ table,
   color: #d6e0e2;
 }
 .profile .icon-button {
-  color: #9aafb3;
-}
-.environment-card {
-  color: #c2d5ce;
-}
-.login-copy p {
-  color: #bdcfcb;
-}
-.login-features {
-  color: #c1d5cc;
-}
-.login-foot {
   color: #9aafb3;
 }
 @media (max-width: 650px) {

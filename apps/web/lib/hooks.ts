@@ -1,17 +1,20 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { Page } from "./types";
 import { useToast } from "@/components/providers";
 export function useList<T>(resource: string) {
-  const [q, setQ] = useState("");
+  const searchParams = useSearchParams();
+  const urlQuery = searchParams.get("q") || "";
+  const [q, setQ] = useState(urlQuery);
   const [term, setTerm] = useState("");
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
   useEffect(() => {
-    setQ(new URLSearchParams(window.location.search).get("q") || "");
-  }, []);
+    setQ(urlQuery);
+  }, [urlQuery]);
   useEffect(() => {
     const t = setTimeout(() => {
       setTerm(q);
