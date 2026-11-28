@@ -400,7 +400,8 @@ async function seed() {
           },
         });
     },
-    { timeout: 60000 },
+    // Cloud database round trips can make this atomic fixture import take minutes.
+    { timeout: 300000 },
   );
   console.log(
     "Seeded 4 roles, 12 products, 24 variants, 5 marketplaces, 3 warehouses, 180 orders, 40 customers and 18 tickets.",
