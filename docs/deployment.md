@@ -4,6 +4,16 @@ The backend uses Render and the hosted PostgreSQL database uses Neon. The fronte
 
 ## Frontend on Render
 
+### Existing frontend service using Docker
+
+If the frontend service already uses Docker, set its **Dockerfile Path** to `./Dockerfile.web`, **Docker Build Context** to `.`, **Root Directory** to blank, and **Docker Command** to blank. The default `./Dockerfile` builds the backend; adding backend secrets to a frontend service does not select the frontend application.
+
+Set `API_INTERNAL_URL=https://rove-api.onrender.com` on this frontend service. Render makes Docker service environment variables available as build arguments, and the frontend Dockerfile builds that URL into the `/api` proxy. The Dockerfile defaults to the current Render API URL if no override is supplied. The image uses an unprivileged Node user and contains the prepared Next.js standalone server and static assets. Render supplies `PORT` at runtime.
+
+Push and merge this file into the deployment branch, then deploy that latest commit. Use `/login` as the frontend health check. Once the service has an HTTPS URL, set the backend's `WEB_ORIGIN` to that actual frontend origin and redeploy the backend before testing sign-in.
+
+### New frontend service using Node
+
 Create a **new Web Service** from this repository, keeping the existing backend service. Select **Node** as the runtime, even if Render detects the repository's Dockerfile. That Dockerfile defaults to the backend.
 
 | Setting           | Value                                              |
