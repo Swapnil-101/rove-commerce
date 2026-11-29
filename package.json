@@ -11,6 +11,8 @@
   "scripts": {
     "dev": "concurrently -n api,web -c blue,green \"npm run dev -w @rove/api\" \"npm run dev -w @rove/web\"",
     "build": "npm run build -w @rove/api && npm run build -w @rove/web",
+    "build:web:render": "npm run build -w @rove/web && node scripts/prepare-web-standalone.mjs",
+    "start:web:render": "node apps/web/.next/standalone/apps/web/server.js",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test:unit && npm run test:integration",
     "test:e2e": "playwright test",

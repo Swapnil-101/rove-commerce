@@ -1,6 +1,35 @@
 # Deployment handoff
 
-Publishing is deferred. The following is configuration for a later deployment, not a record of a successful cloud rollout.
+The backend uses Render and the hosted PostgreSQL database uses Neon. The frontend can run as a separate Render Node web service using the settings below. Each deployment still needs the verification steps in this document.
+
+## Frontend on Render
+
+Create a **new Web Service** from this repository, keeping the existing backend service. Select **Node** as the runtime, even if Render detects the repository's Dockerfile. That Dockerfile defaults to the backend.
+
+| Setting           | Value                                              |
+| ----------------- | -------------------------------------------------- |
+| Name              | `rove-web`                                         |
+| Branch            | `main`, after merging the deployment changes       |
+| Runtime           | Node                                               |
+| Root directory    | Leave blank; install from the workspace root       |
+| Build command     | `npm ci --include=dev && npm run build:web:render` |
+| Start command     | `npm run start:web:render`                         |
+| Health check path | `/login`                                           |
+
+Set these environment variables on the **frontend**:
+
+```dotenv
+NODE_VERSION=22.20.0
+NODE_ENV=production
+HOSTNAME=0.0.0.0
+API_INTERNAL_URL=https://rove-api.onrender.com
+```
+
+Render supplies `PORT`. `API_INTERNAL_URL` must be available during both build and runtime, without `/api` or a trailing slash. The frontend does not need database, Redis or JWT secrets. The build helper copies static assets and an optional public directory into Next.js's traced standalone server.
+
+Once Render assigns the frontend's actual HTTPS URL, update the **backend** service's `WEB_ORIGIN` to that exact origin and redeploy the backend. Then verify sign-in, secure cookies and authenticated requests through the frontend's `/api` proxy. Set frontend auto-deploy to **After CI Checks Pass** if desired.
+
+Both Free web services share Render's workspace allowance of 750 running instance hours per month, and sleep when idle. This is suitable for an assignment demo; two continuously running services would exceed that allowance. Uploaded support files still need persistent external storage to survive backend restarts.
 
 ## Runtime topology
 
